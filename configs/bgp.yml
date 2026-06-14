@@ -1,0 +1,21 @@
+---
+bgp:
+  as_number: 65001
+  router_id: 2.2.2.2
+  neighbors:
+    - neighbor_ip: 10.0.0.6
+      remote_as: 65002
+      description: BRANCH-UPLINK
+      activate: yes
+    - neighbor_ip: 10.0.0.10
+      remote_as: 65003
+      description: BACKUP-LINK
+      activate: yes
+  networks:
+    - prefix: 192.168.2.0
+      mask: 255.255.255.0
+    - prefix: 10.0.0.4
+      mask: 255.255.255.252
+  local_preference: 200
+  keepalive: 30
+  holdtime: 90

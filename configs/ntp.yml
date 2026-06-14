@@ -1,0 +1,27 @@
+---
+ntp:
+  servers:
+    - ip: 10.0.0.100
+      prefer: yes
+      version: 4
+    - ip: 10.0.0.101
+      prefer: no
+      version: 4
+  timezone:
+    name: EST
+    offset_hours: -5
+    offset_minutes: 0
+  summer_time:
+    name: EDT
+    recurring: yes
+  authenticate: yes
+  authentication_keys:
+    - key_id: 1
+      key_type: md5
+      key_value: NTPSecure123
+  trusted_keys:
+    - 1
+  source_interface: GigabitEthernet0/0
+  update_calendar: yes
+  access_groups:
+    serve_only: NTP_SERVERS

@@ -1,0 +1,72 @@
+version 15.4
+service password-encryption
+hostname CORE-RTR-01
+!
+aaa new-model
+aaa authentication login default local
+!
+ip ssh version 2
+ip ssh time-out 60
+!
+interface GigabitEthernet0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+!
+interface GigabitEthernet0/1
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+!
+router bgp 65001
+ bgp router-id 1.1.1.1
+ bgp log-neighbor-changes
+ neighbor 10.0.0.2 remote-as 65002
+ neighbor 10.0.0.2 description ISP-LINK
+ !
+ address-family ipv4
+  neighbor 10.0.0.2 activate
+  network 192.168.1.0 mask 255.255.255.0
+ exit-address-family
+!
+router ospf 1
+ router-id 1.1.1.1
+ network 192.168.1.0 0.0.0.255 area 0
+ network 10.0.0.0 0.0.0.3 area 0
+!
+ip access-list extended BLOCK_TELNET
+ deny tcp any any eq 23 log
+ deny tcp any any eq 23
+ permit ip any any
+!
+interface GigabitEthernet0/0
+ ip access-group BLOCK_TELNET in
+!
+interface GigabitEthernet0/2
+ switchport mode access
+ switchport access vlan 10
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ switchport port-security mac-address sticky
+!
+ntp server 10.0.0.100
+ntp server 10.0.0.101
+ntp update-calendar
+!
+logging host 10.0.0.50
+logging trap informational
+!
+banner login ^
+ WARNING: Authorized access only.
+ All activity is monitored.
+^
+!
+no ip http server
+no cdp run
+snmp-server group NETOPS v3 priv
+!
+line vty 0 4
+ transport input ssh
+ login authentication default
+ exec-timeout 10 0
+!
+end

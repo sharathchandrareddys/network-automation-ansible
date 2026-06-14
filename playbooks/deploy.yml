@@ -1,0 +1,118 @@
+---
+- name: Deploy network configuration changes
+  hosts: routers
+  gather_facts: no
+  vars:
+    config_type: "bgp"
+    config_dir: "../configs"
+    backup_dir: "../backups"
+
+  vars_files:
+    - "{{ config_dir }}/{{ config_type }}.yml"
+
+  tasks:
+    - name: Stage 1 — backup before change
+      cisco.ios.ios_command:
+        commands:
+          - show running-config
+      register: pre_change_config
+
+    - name: Save pre-change backup
+      copy:
+        content: "{{ pre_change_config.stdout[0] }}"
+        dest: >-
+          {{ backup_dir }}/{{ inventory_hostname }}_
+          {{- lookup('pipe', 'date +%Y%m%d_%H%M%S') }}.txt
+      delegate_to: localhost
+
+    - name: Stage 2 — deploy BGP config
+      cisco.ios.ios_config:
+        lines:
+          - "router bgp {{ bgp.as_number }}"
+          - " bgp router-id {{ bgp.router_id }}"
+          - " bgp log-neighbor-changes"
+        match: line
+        replace: line
+      when: config_type == "bgp"
+
+    - name: Deploy BGP neighbors
+      cisco.ios.ios_config:
+        parents: "router bgp {{ bgp.as_number }}"
+        lines:
+          - "neighbor {{ item.neighbor_ip }} remote-as {{ item.remote_as }}"
+          - "neighbor {{ item.neighbor_ip }} description {{ item.description }}"
+      loop: "{{ bgp.neighbors }}"
+      when: config_type == "bgp"
+
+    - name: Deploy OSPF config
+      cisco.ios.ios_config:
+        lines:
+          - "router ospf {{ ospf.process_id }}"
+          - " router-id {{ ospf.router_id }}"
+          - " auto-cost reference-bandwidth {{ ospf.auto_cost_reference_bandwidth }}"
+      when: config_type == "ospf"
+
+    - name: Deploy OSPF networks
+      cisco.ios.ios_config:
+        parents: "router ospf {{ ospf.process_id }}"
+        lines:
+          - >-
+            network {{ item.prefix }}
+            {{ item.wildcard }}
+            area {{ ospf.areas[0].area_id }}
+      loop: "{{ ospf.areas[0].networks }}"
+      when: config_type == "ospf"
+
+    - name: Deploy NTP config
+      cisco.ios.ios_config:
+        lines:
+          - "ntp server {{ item.ip }}{{ ' prefer' if item.prefer else '' }}"
+      loop: "{{ ntp.servers }}"
+      when: config_type == "ntp"
+
+    - name: Deploy ACL config
+      cisco.ios.ios_config:
+        lines:
+          - "ip access-list {{ item.type }} {{ item.name }}"
+      loop: "{{ acls }}"
+      when: config_type == "acl"
+
+    - name: Deploy port security
+      cisco.ios.ios_config:
+        parents: "interface {{ item.name }}"
+        lines:
+          - "switchport mode {{ item.mode }}"
+          - "switchport access vlan {{ item.vlan }}"
+          - "switchport port-security"
+          - "switchport port-security maximum {{ item.max_mac_addresses }}"
+          - "switchport port-security violation {{ item.violation }}"
+          - "switchport port-security mac-address sticky"
+      loop: "{{ port_security.interfaces }}"
+      when: config_type == "port_security"
+
+    - name: Stage 3 — verify BGP neighbors
+      cisco.ios.ios_command:
+        commands:
+          - show ip bgp summary
+      register: bgp_verify
+      when: config_type == "bgp"
+
+    - name: Assert BGP AS number present
+      assert:
+        that:
+          - "'{{ bgp.as_number }}' in bgp_verify.stdout[0]"
+        fail_msg: >
+          BGP AS {{ bgp.as_number }} not found —
+          triggering rollback
+        success_msg: "BGP AS {{ bgp.as_number }} verified"
+      when: config_type == "bgp"
+
+    - name: Save running config to memory
+      cisco.ios.ios_command:
+        commands:
+          - write memory
+      register: save_result
+
+    - name: Confirm save
+      debug:
+        msg: "Configuration saved to NVRAM on {{ inventory_hostname }}"

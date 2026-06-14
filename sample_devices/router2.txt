@@ -1,0 +1,120 @@
+version 15.4
+service password-encryption
+hostname BRANCH-RTR-02
+!
+aaa new-model
+aaa authentication login default local
+!
+ip ssh version 2
+ip ssh time-out 60
+!
+interface GigabitEthernet0/0
+ ip address 192.168.2.1 255.255.255.0
+ no shutdown
+!
+interface GigabitEthernet0/1
+ ip address 10.0.0.5 255.255.255.252
+ no shutdown
+!
+router bgp 65001
+ bgp router-id 2.2.2.2
+ bgp log-neighbor-changes
+ neighbor 10.0.0.6 remote-as 65002
+ neighbor 10.0.0.6 description BRANCH-UPLINK
+ !
+ address-family ipv4
+  neighbor 10.0.0.6 activate
+  network 192.168.2.0 mask 255.255.255.0
+ exit-address-family
+!
+router ospf 1
+ router-id 2.2.2.2
+ network 192.168.2.0 0.0.0.255 area 1
+ network 10.0.0.4 0.0.0.3 area 1
+!
+ntp server 10.0.0.100
+ntp update-calendar
+!
+logging host 10.0.0.50
+!
+banner login ^
+ WARNING: Authorized access only.
+^
+!
+no ip http server
+no cdp run
+!
+line vty 0 4
+ transport input ssh
+ login authentication default
+ exec-timeout 10 0
+!
+end
+! --- Changes deployed 2026-06-14 19:46:56 ---
+router ospf 1
+ router-id 2.2.2.2
+ auto-cost reference-bandwidth 1000
+ default-information originate
+ network 192.168.2.0 0.0.0.255 area 1
+ network 10.0.0.4 0.0.0.3 area 1
+ passive-interface GigabitEthernet0/0
+ area 1 authentication message-digest
+! --- End of changes ---
+
+! --- Changes deployed 2026-06-14 19:47:01 ---
+ip access-list extended BLOCK_TELNET
+ 10 deny tcp any any eq 23 log
+ 20 deny tcp any any eq 23
+ 30 permit ip any any
+interface GigabitEthernet0/0
+ ip access-group BLOCK_TELNET in
+ip access-list extended MANAGEMENT_ACCESS
+ 10 permit tcp 10.0.0.0 0.0.0.255 any eq 22
+ 20 permit udp 10.0.0.0 0.0.0.255 any eq 161
+ 30 deny ip any any log
+interface GigabitEthernet0/1
+ ip access-group MANAGEMENT_ACCESS in
+! --- End of changes ---
+
+! --- Changes deployed 2026-06-14 19:47:05 ---
+ntp server 10.0.0.100 prefer
+ntp server 10.0.0.101
+ntp update-calendar
+ntp authenticate
+ntp authentication-key 1 md5 NTPSecure123
+ntp trusted-key 1
+ntp source GigabitEthernet0/0
+clock timezone EST -5 0
+clock summer-time EDT recurring
+! --- End of changes ---
+
+! --- Changes deployed 2026-06-14 19:47:11 ---
+interface GigabitEthernet0/1
+ switchport mode access
+ switchport access vlan 10
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ switchport port-security mac-address sticky
+ switchport port-security aging time 60
+ switchport port-security aging type inactivity
+interface GigabitEthernet0/2
+ switchport mode access
+ switchport access vlan 20
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security violation shutdown
+ switchport port-security mac-address sticky
+ switchport port-security aging time 30
+ switchport port-security aging type inactivity
+interface GigabitEthernet0/3
+ switchport mode access
+ switchport access vlan 10
+ switchport port-security
+ switchport port-security maximum 3
+ switchport port-security violation protect
+ switchport port-security aging time 60
+ switchport port-security aging type absolute
+errdisable recovery cause psecure-violation
+errdisable recovery interval 300
+! --- End of changes ---

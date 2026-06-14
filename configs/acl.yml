@@ -1,0 +1,55 @@
+---
+acls:
+  - name: BLOCK_TELNET
+    type: extended
+    description: Block inbound telnet and allow everything else
+    rules:
+      - sequence: 10
+        action: deny
+        protocol: tcp
+        source: any
+        destination: any
+        dst_port: 23
+        log: yes
+      - sequence: 20
+        action: deny
+        protocol: tcp
+        source: any
+        destination: any
+        dst_port: 23
+      - sequence: 30
+        action: permit
+        protocol: ip
+        source: any
+        destination: any
+    interfaces:
+      - name: GigabitEthernet0/0
+        direction: in
+
+  - name: MANAGEMENT_ACCESS
+    type: extended
+    description: Allow only SSH and SNMP to management plane
+    rules:
+      - sequence: 10
+        action: permit
+        protocol: tcp
+        source: 10.0.0.0
+        source_wildcard: 0.0.0.255
+        destination: any
+        dst_port: 22
+      - sequence: 20
+        action: permit
+        protocol: udp
+        source: 10.0.0.0
+        source_wildcard: 0.0.0.255
+        destination: any
+        dst_port: 161
+      - sequence: 30
+        action: deny
+        protocol: ip
+        source: any
+        destination: any
+        log: yes
+    interfaces:
+      - name: GigabitEthernet0/1
+        direction: in

@@ -1,0 +1,37 @@
+---
+port_security:
+  interfaces:
+    - name: GigabitEthernet0/1
+      mode: access
+      vlan: 10
+      max_mac_addresses: 2
+      violation: restrict
+      sticky: yes
+      aging:
+        time: 60
+        type: inactivity
+
+    - name: GigabitEthernet0/2
+      mode: access
+      vlan: 20
+      max_mac_addresses: 1
+      violation: shutdown
+      sticky: yes
+      aging:
+        time: 30
+        type: inactivity
+
+    - name: GigabitEthernet0/3
+      mode: access
+      vlan: 10
+      max_mac_addresses: 3
+      violation: protect
+      sticky: no
+      aging:
+        time: 60
+        type: absolute
+
+  recovery:
+    interval: 300
+
+  logging: yes

@@ -1,0 +1,23 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Ansible retry files
+*.retry
+
+# Generated backup files
+backups/*.txt
+
+# Keep rollback log but not device backups
+!backups/rollback_log.txt
+
+# Inventory with credentials
+inventory.yml
+
+# Environment variables
+.env

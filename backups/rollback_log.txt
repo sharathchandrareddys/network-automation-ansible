@@ -1,0 +1,6 @@
+[20260614_194557] ROLLBACK executed
+  Device  : router2
+  Backup  : backups/router2_20260614_194557.txt
+  Reason  : Simulated failed deployment — BGP config corrupted
+  Status  : Config restored successfully
+--------------------------------------------------
